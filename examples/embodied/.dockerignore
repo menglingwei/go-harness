@@ -1,0 +1,7 @@
+*
+!requirements.txt
+!pipeline.py
+!sample.py
+!catalog.json
+!prefect_flow.py
+!kind/runner.py

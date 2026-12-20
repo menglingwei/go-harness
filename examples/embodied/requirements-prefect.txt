@@ -1,0 +1,4 @@
+-r requirements.txt
+prefect==3.4.25
+fastapi==0.116.1
+SQLAlchemy==2.0.43

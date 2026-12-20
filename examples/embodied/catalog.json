@@ -1,0 +1,12 @@
+{
+  "profile": "arm-json-v1",
+  "fps": 10,
+  "joints": ["shoulder_rad", "elbow_rad"],
+  "max_age_ms": 10,
+  "max_step_rad": 0.3,
+  "operators": {
+    "plan": {"version": 1, "input": "source.json", "output": "plan.json", "cpu": "250m"},
+    "prepare": {"version": 1, "input": "arm-json-v1", "output": "episode-parquet-v1", "cpu": "1"},
+    "publish": {"version": 1, "input": "episode-parquet-v1", "output": "manifest.json", "cpu": "1"}
+  }
+}

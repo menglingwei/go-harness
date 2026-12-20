@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: arm-data, namespace: embodied}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: prefect-home, namespace: embodied-prefect}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prefect, namespace: embodied-prefect}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: prefect}}
+  template:
+    metadata: {labels: {app: prefect}}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: server
+          image: docker.io/prefecthq/prefect:3.4.25-python3.11
+          imagePullPolicy: IfNotPresent
+          command: ["prefect","server","start","--host","0.0.0.0"]
+          env:
+            - {name: PREFECT_HOME, value: /data}
+            - {name: PREFECT_SERVER_ANALYTICS_ENABLED, value: "false"}
+            - {name: PREFECT_UI_API_URL, value: "http://127.0.0.1:4200/api"}
+          ports: [{containerPort: 4200}]
+          readinessProbe:
+            httpGet: {path: /api/health, port: 4200}
+            periodSeconds: 5
+          volumeMounts: [{name: data, mountPath: /data}]
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: prefect-home}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: prefect, namespace: embodied-prefect}
+spec:
+  selector: {app: prefect}
+  ports: [{port: 4200, targetPort: 4200}]

@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: arm-runs, namespace: embodied-prefect}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: arm-runner, namespace: embodied-prefect}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: arm-runner}}
+  template:
+    metadata: {labels: {app: arm-runner}}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: runner
+          image: localhost:5001/embodied/prefect@sha256:e88df76683445a2b87cdf2af55f9f013aa94aa69aa5ba9f42999e6883c89f989
+          command: ["python", "runner.py"]
+          env:
+            - {name: PREFECT_API_URL, value: "http://prefect:4200/api"}
+          volumeMounts: [{name: runs, mountPath: /runs}]
+      volumes:
+        - name: runs
+          persistentVolumeClaim: {claimName: arm-runs}
